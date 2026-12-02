@@ -53,6 +53,7 @@ venv/
 ENV/
 env/
 .python-version
+AGENTS.md
 
 # Jupyter Notebook
 .ipynb_checkpoints/
