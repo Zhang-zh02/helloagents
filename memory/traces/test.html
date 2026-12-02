@@ -1,0 +1,735 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agent Trace Viewer</title>
+
+<style>
+:root {
+    --bg: #0b1120;
+    --panel: #111c30;
+    --card: #162238;
+    --border: #26364f;
+    --text: #e5edf8;
+    --muted: #8190a8;
+    --green: #34d399;
+    --blue: #60a5fa;
+    --yellow: #fbbf24;
+    --red: #f87171;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 32px 20px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", "Microsoft YaHei",
+                 sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.container {
+    max-width: 1150px;
+    margin: auto;
+}
+
+/* Header */
+
+.header {
+    background: linear-gradient(135deg, #172b43, #102033);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    margin-bottom: 24px;
+}
+
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.logo {
+    font-size: 13px;
+    color: var(--green);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.header h1 {
+    font-size: 25px;
+    margin: 14px 0 5px;
+    font-weight: 650;
+}
+
+.header p {
+    color: var(--muted);
+    margin: 0;
+    font-size: 13px;
+}
+
+.status {
+    background: #123b35;
+    color: var(--green);
+    padding: 6px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Section */
+
+.section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 23px;
+    margin-bottom: 22px;
+}
+
+.section-title {
+    font-size: 17px;
+    font-weight: 650;
+    margin: 0 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.section-title::before {
+    content: "";
+    width: 4px;
+    height: 17px;
+    background: var(--green);
+    border-radius: 4px;
+}
+
+/* Statistics */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+}
+
+.stat-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 18px;
+    transition: .2s;
+}
+
+.stat-item:hover {
+    transform: translateY(-3px);
+    border-color: #3e668a;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 12px;
+    display: block;
+    margin-bottom: 9px;
+}
+
+.stat-value {
+    font-size: 25px;
+    font-weight: 700;
+    display: block;
+    letter-spacing: -.5px;
+}
+
+.green { color: var(--green); }
+.blue { color: var(--blue); }
+.yellow { color: var(--yellow); }
+
+/* Timeline */
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.toolbar button {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 7px 13px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.toolbar button:hover {
+    border-color: var(--green);
+    color: var(--green);
+}
+
+.event {
+    position: relative;
+    margin-left: 13px;
+    padding: 0 0 23px 28px;
+    border-left: 2px solid var(--border);
+}
+
+.event:last-child {
+    border-left-color: transparent;
+    padding-bottom: 0;
+}
+
+.event::before {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    left: -6px;
+    top: 5px;
+    background: var(--green);
+    box-shadow: 0 0 10px #34d39966;
+}
+
+.event.model-output::before {
+    background: var(--blue);
+    box-shadow: 0 0 10px #60a5fa66;
+}
+
+.event.tool-call::before {
+    background: var(--green);
+}
+
+.event.tool-result::before {
+    background: var(--yellow);
+}
+
+.event.error::before {
+    background: var(--red);
+}
+
+.event-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.event-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.step {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.timestamp {
+    color: #71839d;
+    font-size: 11px;
+}
+
+.event-type {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+}
+
+.model-output .event-type {
+    color: var(--blue);
+}
+
+.event-desc {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+/* Buttons */
+
+.expand-btn {
+    margin-left: auto;
+    border: none;
+    background: #20334c;
+    color: var(--blue);
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.expand-btn:hover {
+    background: #294463;
+}
+
+/* JSON */
+
+.details {
+    display: none;
+    margin-top: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.details.show {
+    display: block;
+}
+
+.json-toolbar {
+    background: #0c1525;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.copy-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 4px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.copy-btn:hover {
+    color: var(--green);
+}
+
+pre {
+    margin: 0;
+    padding: 17px;
+    overflow-x: auto;
+    background: #080f1c;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    color: #dce7f5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* JSON highlight */
+
+.json-key { color: #7dd3fc; }
+.json-string { color: #86efac; }
+.json-number { color: #fbbf24; }
+.json-boolean { color: #c4b5fd; }
+.json-null { color: #f87171; }
+
+/* Tool table */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+}
+
+th, td {
+    text-align: left;
+    padding: 13px;
+    border-bottom: 1px solid var(--border);
+}
+
+th {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+td {
+    font-size: 13px;
+}
+
+/* Footer */
+
+.footer {
+    text-align: center;
+    color: #53647c;
+    font-size: 11px;
+    padding: 20px;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .stats-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 14px 10px;
+    }
+
+    .header, .section {
+        padding: 17px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 9px;
+    }
+
+    .stat-value {
+        font-size: 21px;
+    }
+
+    .header h1 {
+        font-size: 20px;
+    }
+
+    .event {
+        padding-left: 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-top">
+            <div class="logo">◈ AI AGENT OBSERVABILITY</div>
+            <span class="status">● COMPLETED</span>
+        </div>
+
+        <h1>Trace Session</h1>
+
+        <p>
+            Session ID: s-20261202-210730-ce5b
+            &nbsp; | &nbsp;
+            2026-12-02 21:07:30
+        </p>
+    </header>
+
+    <!-- Statistics -->
+    <section class="section">
+        <h2 class="section-title">会话统计 Overview</h2>
+
+        <div class="stats-grid">
+
+            <div class="stat-item">
+                <span class="stat-label">总步骤数 / Steps</span>
+                <span class="stat-value green">01</span>
+            </div>
+
+            <div class="stat-item">
+                <span class="stat-label">总 Token / Tokens</span>
+                <span class="stat-value blue">114</span>
+            </div>
+
+            <div class="stat-item">
+                <span class="stat-label">总成本 / Cost</span>
+                <span class="stat-value">$0.0000</span>
+            </div>
+
+            <div class="stat-item">
+                <span class="stat-label">会话时长 / Duration</span>
+                <span class="stat-value yellow">2.8s</span>
+            </div>
+
+            <div class="stat-item">
+                <span class="stat-label">模型调用 / Calls</span>
+                <span class="stat-value">01</span>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Timeline -->
+    <section class="section">
+
+        <div class="toolbar">
+            <h2 class="section-title" style="margin:0">
+                执行轨迹 Execution Trace
+            </h2>
+
+            <div>
+                <button onclick="expandAll(true)">全部展开</button>
+                <button onclick="expandAll(false)">全部收起</button>
+            </div>
+        </div>
+
+        <div id="events"></div>
+
+    </section>
+
+    <!-- Tool Statistics -->
+    <section class="section">
+        <h2 class="section-title">工具调用统计 Tool Usage</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>工具名称</th>
+                    <th>调用次数</th>
+                    <th>状态</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td colspan="3" style="color:#8190a8">
+                        本次会话没有工具调用
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <footer class="footer">
+        AI AGENT TRACE VIEWER · SESSION MONITORING
+    </footer>
+
+</div>
+
+<script>
+
+/* 原始事件数据 */
+
+const traceEvents = [
+
+{
+    step: "-",
+    time: "2026-12-02T21:07:30.072368",
+    type: "session_start",
+    data: {
+        agent_name: "小助",
+        input_text: "用一句话解释什么是 AI Agent。"
+    }
+},
+
+{
+    step: "1",
+    time: "2026-12-02T21:07:32.872588",
+    type: "model_output",
+    data: {
+        kind: "model",
+        usage: {
+            completion_tokens: 67,
+            prompt_tokens: 47,
+            total_tokens: 114,
+            completion_tokens_details: {
+                reasoning_tokens: 45
+            },
+            prompt_tokens_details: {
+                cached_tokens: 0
+            },
+            prompt_cache_hit_tokens: 0,
+            prompt_cache_miss_tokens: 47
+        },
+        step: 1,
+        content: "AI Agent 是能感知环境、自主规划决策并调用工具执行任务以实现目标的智能系统。",
+        finish_reason: "stop",
+        tool_count: 0
+    }
+},
+
+{
+    step: "-",
+    time: "2026-12-02T21:07:32.894852",
+    type: "session_end",
+    data: {
+        status: "completed",
+        final_answer: "AI Agent 是能感知环境、自主规划决策并调用工具执行任务以实现目标的智能系统。",
+        total_steps: 1,
+        usage: {
+            prompt_tokens: 47,
+            completion_tokens: 67,
+            total_tokens: 114
+        }
+    }
+}
+
+];
+
+/* Event labels */
+
+const labels = {
+    session_start: "SESSION START",
+    model_output: "MODEL OUTPUT",
+    tool_call: "TOOL CALL",
+    tool_result: "TOOL RESULT",
+    error: "ERROR",
+    session_end: "SESSION END"
+};
+
+/* JSON highlighting */
+
+function highlightJSON(obj) {
+
+    const json = JSON.stringify(obj, null, 2);
+
+    const escaped = json.replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[c]);
+
+    return escaped.replace(
+        /("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"\s*:)|("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*")|\b(true|false|null)\b|-?\d+(?:\.\d+)?/g,
+        match => {
+            if (match.endsWith(":")) {
+                return `<span class="json-key">${match}</span>`;
+            }
+
+            if (match.startsWith('"')) {
+                return `<span class="json-string">${match}</span>`;
+            }
+
+            if (match === "true" || match === "false") {
+                return `<span class="json-boolean">${match}</span>`;
+            }
+
+            if (match === "null") {
+                return `<span class="json-null">${match}</span>`;
+            }
+
+            return `<span class="json-number">${match}</span>`;
+        }
+    );
+}
+
+/* Render events */
+
+const eventsContainer = document.getElementById("events");
+
+traceEvents.forEach((event, index) => {
+
+    const id = `event-${index}`;
+
+    const html = `
+    <div class="event ${event.type}">
+
+        <div class="event-card">
+
+            <div class="event-header">
+
+                <span class="step">
+                    STEP ${event.step}
+                </span>
+
+                <span class="timestamp">
+                    ${event.time}
+                </span>
+
+                <span class="event-type">
+                    ${labels[event.type] || event.type}
+                </span>
+
+                <button class="expand-btn"
+                    onclick="toggleDetails('${id}', this)">
+                    ▼ 查看详情
+                </button>
+
+            </div>
+
+            <div class="event-desc">
+                ${event.type === "session_start"
+                    ? "Agent 接收用户输入，开始执行任务"
+                    : event.type === "model_output"
+                    ? "模型完成推理并生成响应"
+                    : event.type === "session_end"
+                    ? "会话执行结束，返回最终结果"
+                    : "执行事件"}
+            </div>
+
+            <div class="details" id="${id}">
+
+                <div class="json-toolbar">
+                    <span>JSON · EVENT DATA</span>
+
+                    <button class="copy-btn"
+                        onclick="copyJSON(${index}, this)">
+                        复制 JSON
+                    </button>
+                </div>
+
+                <pre>${highlightJSON(event.data)}</pre>
+
+            </div>
+
+        </div>
+
+    </div>
+    `;
+
+    eventsContainer.insertAdjacentHTML("beforeend", html);
+
+});
+
+/* Expand / Collapse */
+
+function toggleDetails(id, btn) {
+
+    const element = document.getElementById(id);
+
+    const opened = element.classList.toggle("show");
+
+    btn.textContent = opened ? "▲ 收起详情" : "▼ 查看详情";
+}
+
+function expandAll(open) {
+
+    document.querySelectorAll(".details").forEach(el => {
+        el.classList.toggle("show", open);
+    });
+
+    document.querySelectorAll(".expand-btn").forEach(btn => {
+        btn.textContent = open ? "▲ 收起详情" : "▼ 查看详情";
+    });
+
+}
+
+/* Copy JSON */
+
+async function copyJSON(index, btn) {
+
+    const content = JSON.stringify(
+        traceEvents[index].data,
+        null,
+        2
+    );
+
+    try {
+        await navigator.clipboard.writeText(content);
+        btn.textContent = "✓ 已复制";
+
+        setTimeout(() => {
+            btn.textContent = "复制 JSON";
+        }, 1500);
+
+    } catch (error) {
+        btn.textContent = "复制失败";
+    }
+
+}
+
+</script>
+
+</body>
+</html>

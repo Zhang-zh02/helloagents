@@ -231,7 +231,10 @@ class SimpleAgent(Agent):
         logger = self.trace_logger
         messages = None
         committed = False
+        self.config.trace_enabled = True # 记录每一步日志并输出HTML
         try:
+
+            # 日志处理
             if self.config.trace_enabled and (
                 logger is None or logger.jsonl_file.closed
             ):
@@ -242,16 +245,24 @@ class SimpleAgent(Agent):
                     sanitize=self.config.trace_sanitize,
                     html_include_raw_response=self.config.trace_html_include_raw_response,
                 )
-                logger.log_event("session_start", {"agent_name": self.name})
+                logger.log_event("session_start", {"agent_name": self.name,
+                                                   "input_text": input_text})
+
+            # 消息整理
             packets = self._context_packets(kwargs)
             messages = self._build_messages(input_text)
             start = len(messages) - 1
+
+            # 对应的过程事件触发，同时调用hook钩子
             await self._emit_event(
                 EventType.AGENT_START, on_start, input_text=input_text
             )
+            # 事件节点流式输出？
             yield StreamEvent.create(
                 StreamEventType.AGENT_START, self.name, input_text=input_text
             )
+
+            # 开启处理消息的循环
             async with aclosing(
                 self._run_loop(messages, packets, stream, kwargs)
             ) as source:
