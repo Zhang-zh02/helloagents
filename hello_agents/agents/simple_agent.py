@@ -231,7 +231,8 @@ class SimpleAgent(Agent):
         logger = self.trace_logger
         messages = None
         committed = False
-        self.config.trace_enabled = True # 记录每一步日志并输出HTML
+        # 日志记录
+        # self.config.trace_enabled = True # 记录每一步日志并输出HTML
         try:
 
             # 日志处理

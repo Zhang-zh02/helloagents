@@ -161,7 +161,7 @@ async def model_events(llm, messages, schemas, stream, kwargs):
                 finish_reason=getattr(stats, "finish_reason", None),
             ),
         }
-    else:
+    else: # 非stream流式输出
         method = "invoke_with_tools" if schemas else "invoke"
         params = dict(messages=messages, **kwargs)
         if schemas:
@@ -170,6 +170,8 @@ async def model_events(llm, messages, schemas, stream, kwargs):
             response = await getattr(llm, "a" + method)(**params)
         else:
             response = await asyncio.to_thread(getattr(llm, method), **params)
+
+        # 若代码不支持流式而用户要求流式则进行“流式兜底”处理
         if stream and getattr(response, "content", None):
             yield {"kind": "chunk", "text": response.content}
         yield {"kind": "response", "response": response}
