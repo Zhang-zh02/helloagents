@@ -185,6 +185,7 @@ async def turn_events(agent, messages, packets, *, stream, kwargs):
         exhausted = step == limit
         active_schemas = [] if exhausted else schemas
         model_messages = agent._prepare_context(messages, packets, active_schemas)
+        # print("model_messages", model_messages)
         if getattr(agent, "_parallel_tools", False):
             yield {
                 "kind": "step_start",

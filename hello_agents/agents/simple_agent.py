@@ -419,8 +419,11 @@ class SimpleAgent(Agent):
         return packets
 
     def _prepare_context(self, messages, packets, tool_schemas=None):
-        if self.context_builder is None:
+        if self.context_builder is None: # 上下文构造器没有定义就直接返回message
+            print("self.context_builder is None \n")
             return messages
+
+        # 此时进入上下文构造过程
         query = next(
             (
                 message.get("content") or ""
