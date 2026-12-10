@@ -36,10 +36,10 @@ def main() -> None:
     agent = SimpleAgent(
         name="小助",
         llm=llm,
-        system_prompt="你是一名耐心的 Python 老师，回答简洁。",
+        system_prompt="你是一位聪明的智能小助手",
     )
 
-    question = "用一句话解释什么是 AI Agent。"
+    question = "hello"
     print(f"用户：{question}\n")
 
     answer = agent.run(question)

@@ -231,6 +231,7 @@ class SimpleAgent(Agent):
         logger = self.trace_logger
         messages = None
         committed = False
+
         # 日志记录
         # self.config.trace_enabled = True # 记录每一步日志并输出HTML
         try:
@@ -269,6 +270,7 @@ class SimpleAgent(Agent):
             ) as source:
                 async for event in source:
                     kind = event["kind"]
+                    # 利用kind参数判断返回的信息的类型
                     if kind in ("tool_start", "tool_finish"):
                         event = dict(
                             event, tool_name=event["name"], tool_call_id=event["id"]
@@ -421,7 +423,7 @@ class SimpleAgent(Agent):
 
     def _prepare_context(self, messages, packets, tool_schemas=None):
         if self.context_builder is None: # 上下文构造器没有定义就直接返回message
-            print("self.context_builder is None \n")
+            print("\033[31mself.context_builder is None \n\033[0m")
             return messages
 
         # 此时进入上下文构造过程

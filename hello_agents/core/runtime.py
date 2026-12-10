@@ -132,6 +132,7 @@ async def model_events(llm, messages, schemas, stream, kwargs):
     # __getattr__ 动态伪造的能力，静默绕过自身的 invoke 方法。
     native = getattr(type(llm), "astream_invoke_with_tools", None)
     if stream and native:
+        print(f"\033[31m stream and native are True \033[0m")
         final = None
         async with aclosing(
             llm.astream_invoke_with_tools(messages, schemas, **kwargs)
@@ -145,6 +146,7 @@ async def model_events(llm, messages, schemas, stream, kwargs):
             raise EmptyModelResponse("流未返回完整模型响应")
         yield {"kind": "response", "response": final}
     elif stream and not schemas and getattr(type(llm), "astream_invoke", None):
+        print(f"\033[31m stream and not schemas and getattr(type(llm), 'astream_invoke', None) \033[0m")
         chunks = []
         async with aclosing(llm.astream_invoke(messages, **kwargs)) as source:
             async for chunk in source:
@@ -162,6 +164,7 @@ async def model_events(llm, messages, schemas, stream, kwargs):
             ),
         }
     else: # 非stream流式输出
+        print(f"\033[31m非stream流式输出 \033[0m")
         method = "invoke_with_tools" if schemas else "invoke"
         params = dict(messages=messages, **kwargs)
         if schemas:
@@ -179,13 +182,16 @@ async def model_events(llm, messages, schemas, stream, kwargs):
 
 async def turn_events(agent, messages, packets, *, stream, kwargs):
     schemas = agent._build_tool_schemas() if agent.enable_tool_calling else []
+
+    print(f"\033[31mschemas:{schemas}\033[0m")
+
     result = agent.last_run
     limit = agent.max_tool_iterations if schemas else 1
     for step in range(limit + (1 if schemas else 0)):
         # 保留最后一次总结调用，但将结果标记为预算耗尽，
         # 不能据此认为任务已验证完成。
         exhausted = step == limit
-        active_schemas = [] if exhausted else schemas
+        active_schemas = [] if exhausted else schemas 
         model_messages = agent._prepare_context(messages, packets, active_schemas)
         # print("model_messages", model_messages)
         if getattr(agent, "_parallel_tools", False):
@@ -195,6 +201,9 @@ async def turn_events(agent, messages, packets, *, stream, kwargs):
                 "step": step + 1,
                 "max_steps": limit,
             }
+        else:
+            print("\033[31m没有并行工具处理的方法\033[0m")
+            
         response = None
         remaining = agent.config.llm_async_timeout
         async with aclosing(
@@ -231,17 +240,24 @@ async def turn_events(agent, messages, packets, *, stream, kwargs):
             "tool_count": len(calls),
         }
         if stopped_by_limit(result.stop_reason):
+            print("\033stopped_by_limit\033[0m")
             result.answer, result.status = text, "output_limit"
             if text:
                 messages.append({"role": "assistant", "content": text, **private_fields})
             return
+        
         if not calls or exhausted:
+            print("\033[31m没有工具调用\033[0m")
             if not text.strip():
                 raise EmptyModelResponse("模型没有返回公开回答或工具请求")
             result.answer = text
             result.status = "max_iterations" if exhausted else "completed"
             messages.append({"role": "assistant", "content": text, **private_fields})
             return
+
+
+        print("\033[31m---进入工具调用---\033[0m")
+        # 工具调用的处理步骤
         ids = [call.id for call in calls]
         if any(not isinstance(i, str) or not i.strip() for i in ids) or len(
             set(ids)
@@ -262,6 +278,8 @@ async def turn_events(agent, messages, packets, *, stream, kwargs):
                 ],
             }
         )
+
+        # 并行工具调用
         if (
             getattr(agent, "_parallel_tools", False)
             and len(calls) > 1
@@ -304,6 +322,8 @@ async def turn_events(agent, messages, packets, *, stream, kwargs):
                 "tool_calls": len(calls),
             }
             continue
+
+        # 串行工具调用
         finished = None
         for call in calls:
             yield {

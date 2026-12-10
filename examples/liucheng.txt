@@ -1,0 +1,18 @@
+流式返回：yield {"kind": "chunk", "text": item}
+流式输出最后还会返回一个最终完整的回复
+
+model_events: 调用模型，返回模型的回复内容
+turn_events:根据条件单次/多次循环调用model_events
+            对消息进一步处理，同时进行工具调用的处理
+            yield {
+            "kind": "model",
+            "usage": usage,
+            "step": result.model_calls,
+            "content": text,
+            "finish_reason": result.stop_reason,
+            "tool_count": len(calls),
+            }
+
+_run_loop: 调用turn_events()，不做处理直接yield event
+_events: 调用_run_loop()，并对其返回的event进行处理（根据kind类型分类处理）
+agent.run(): 调用_events() 利用本身的last_run变量在整个嵌套调用中记录着最终结果
