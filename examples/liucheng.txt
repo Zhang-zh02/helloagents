@@ -1,7 +1,7 @@
 流式返回：yield {"kind": "chunk", "text": item}
 流式输出最后还会返回一个最终完整的回复
 
-model_events: 调用模型，返回模型的回复内容
+model_events: 调用模型，对模型的回复内容进行处理后再返回
 turn_events:根据条件单次/多次循环调用model_events
             对消息进一步处理，同时进行工具调用的处理
             yield {
@@ -16,3 +16,31 @@ turn_events:根据条件单次/多次循环调用model_events
 _run_loop: 调用turn_events()，不做处理直接yield event
 _events: 调用_run_loop()，并对其返回的event进行处理（根据kind类型分类处理）
 agent.run(): 调用_events() 利用本身的last_run变量在整个嵌套调用中记录着最终结果
+
+
+处理后的LLM流式输出内容：
+ event: {'kind': 'chunk', 'text': 'Hello'} 
+ event: {'kind': 'chunk', 'text': '!'} 
+ event: {'kind': 'chunk', 'text': ' How'} 
+ event: {'kind': 'chunk', 'text': ' can'} 
+ event: {'kind': 'chunk', 'text': ' I'} 
+ event: {'kind': 'chunk', 'text': ' help'} 
+ event: {'kind': 'chunk', 'text': ' you'} 
+ event: {'kind': 'chunk', 'text': ' today'} 
+ event: {'kind': 'chunk', 'text': '?'} 
+ event: {'kind': 'response', 
+         'response': LLMToolResponse
+                     (content='Hello! How can I help you today?',
+                      tool_calls=[], model='deepseek-flash', 
+                      usage={'completion_tokens': 134, 
+                             'prompt_tokens': 37, 
+                             'total_tokens': 171, 
+                             'completion_tokens_details': {'reasoning_tokens': 124}, 
+                             'prompt_tokens_details': {'cached_tokens': 0}, 
+                             'prompt_cache_hit_tokens': 0, 
+                             'prompt_cache_miss_tokens': 37}, 
+                      latency_ms=2712, 
+                      finish_reason='stop', 
+                      reasoning_content='Hmm, the user just said "hello" to me. This is a simple greeting, most likely opening a conversation rather than asking a specific question about history, technology, or anything else. Since there\'s no context to analyze, the best approach is to respond warmly and politely, then clearly signal my readiness to help with their actual needs. I should keep it natural and open-ended so they feel invited to share what\'s on their mind. A friendly opening like "Hello! How can I help you today?" works well here—it\'s short, welcoming, and sets up the next step without assuming too much.'
+                      )}
+

@@ -73,6 +73,7 @@ class SimpleAgent(Agent):
         self._messages_since_save = 0
 
     def run(self, input_text, **kwargs):
+        # 默认是非流式输出
         for _ in sync_events(self._events(input_text, stream=False, **kwargs)):
             pass
         return self.last_run.answer
@@ -264,7 +265,7 @@ class SimpleAgent(Agent):
                 StreamEventType.AGENT_START, self.name, input_text=input_text
             )
 
-            # 开启处理消息的循环
+            # 开启处理消息的循环，这里好像不关心消息的流式还是非流式
             async with aclosing(
                 self._run_loop(messages, packets, stream, kwargs)
             ) as source:
@@ -287,6 +288,8 @@ class SimpleAgent(Agent):
                             "tool_finish": "tool_result",
                         }.get(kind, kind)
                         logger.log_event(trace_kind, event, step=event.get("step"))
+                    
+                    # 重新开始的if elif else循环来处理返回的信息event
                     if kind == "chunk":
                         yield StreamEvent.create(
                             (

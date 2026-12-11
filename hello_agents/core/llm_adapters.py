@@ -438,6 +438,7 @@ class OpenAIAdapter(BaseLLMAdapter):
                     await stream.close()
             finally:
                 await client.close()
+        # 将模型的完整内容整合为LLMToolResponse类型并返回
         yield LLMToolResponse(
             content="".join(content), tool_calls=[ToolCall(**calls[i]) for i in sorted(calls)],
             model=self.model, usage=usage, finish_reason=reason, reasoning_content="".join(reasoning) or None,

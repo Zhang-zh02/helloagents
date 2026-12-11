@@ -133,10 +133,12 @@ async def model_events(llm, messages, schemas, stream, kwargs):
     native = getattr(type(llm), "astream_invoke_with_tools", None)
     if stream and native:
         print(f"\033[31m stream and native are True \033[0m")
-        final = None
+        
+        final = None # 存储返回的完整回复
         async with aclosing(
             llm.astream_invoke_with_tools(messages, schemas, **kwargs)
         ) as source:
+            # 处理模型返回的内容
             async for item in source:
                 if isinstance(item, str):
                     yield {"kind": "chunk", "text": item}
@@ -145,6 +147,7 @@ async def model_events(llm, messages, schemas, stream, kwargs):
         if final is None:
             raise EmptyModelResponse("流未返回完整模型响应")
         yield {"kind": "response", "response": final}
+
     elif stream and not schemas and getattr(type(llm), "astream_invoke", None):
         print(f"\033[31m stream and not schemas and getattr(type(llm), 'astream_invoke', None) \033[0m")
         chunks = []
@@ -217,10 +220,15 @@ async def turn_events(agent, messages, packets, *, stream, kwargs):
                 except StopAsyncIteration:
                     break
                 remaining -= asyncio.get_running_loop().time() - started
+                # 打印流式输出内容
+                print(f"\033[34m event: {event} \033[0m")
+
+                # response为LLMResponse类，注意它的数据存储方式跟这个类的用法
                 if event["kind"] == "response":
                     response = event["response"]
                 else:
                     yield dict(event, step=step + 1)
+
         result.model_calls += 1
         usage = getattr(response, "usage", None) or {}
         for key in ("prompt_tokens", "completion_tokens", "total_tokens"):

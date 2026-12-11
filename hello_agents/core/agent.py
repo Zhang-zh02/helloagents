@@ -238,7 +238,8 @@ class Agent(ABC):
             **data: 事件数据
         """
         event = AgentEvent.create(event_type, self.name, **data)
-
+        # 打印name信息
+        print(f"\033[34m --event_name: {self.name}--{event_type} \033[0m")
         if hook:
             try:
                 # 使用 asyncio.wait_for 设置超时
